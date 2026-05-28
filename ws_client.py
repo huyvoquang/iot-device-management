@@ -80,11 +80,11 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
-        if self.handshake_payload:
+        if self.handshake_payload is not None:
             payload = dict(self.handshake_payload)
             payload["timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            raw = json.dumps(payload)
             try:
-                raw = json.dumps(payload)
                 _ws.send(raw)
                 self.logger.log(f"Handshake sent: {raw}")
             except Exception as exc:
