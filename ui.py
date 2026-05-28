@@ -24,10 +24,14 @@ class AppUI:
 
         self.logger = AppLogger(self._append_log)
         self.http_client = HttpClient(self.logger)
+        _handshake_cmd = next(
+            (cmd for cmd in DEFAULT_COMMANDS if cmd["name"] == "Handshake"), None
+        )
         self.ws_manager = WebSocketManager(
             logger=self.logger,
             on_message=self._handle_ws_message,
             on_status_change=self._handle_ws_status_change,
+            handshake_payload=_handshake_cmd["payload"] if _handshake_cmd else None,
         )
         self.ws_connected = False
 

@@ -1,5 +1,6 @@
 import json
 import threading
+from datetime import datetime, timezone
 from typing import Callable, Optional
 
 from websocket import WebSocketApp
@@ -11,10 +12,12 @@ class WebSocketManager:
         logger,
         on_message: Optional[Callable[[str], None]] = None,
         on_status_change: Optional[Callable[[bool], None]] = None,
+        handshake_payload: Optional[dict] = None,
     ) -> None:
         self.logger = logger
         self.on_message = on_message
         self.on_status_change = on_status_change
+        self.handshake_payload = handshake_payload
         self.ws_app = None
         self.ws_thread = None
         self.connected = False
@@ -77,6 +80,15 @@ class WebSocketManager:
     def _on_open(self, _ws) -> None:
         self._set_connected(True)
         self.logger.log("WebSocket connected.")
+        if self.handshake_payload:
+            payload = dict(self.handshake_payload)
+            payload["timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            try:
+                raw = json.dumps(payload)
+                _ws.send(raw)
+                self.logger.log(f"Handshake sent: {raw}")
+            except Exception as exc:
+                self.logger.log(f"Handshake send error: {exc}")
 
     def _on_message(self, _ws, message: str) -> None:
         if self.on_message:
